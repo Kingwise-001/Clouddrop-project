@@ -1,0 +1,42 @@
+networks:
+  clouddrop-network:
+    driver: bridge
+
+services:
+  backend:
+    image: abua03/clouddrop-backend:latest
+    container_name: clouddrop-api
+    networks:
+      - clouddrop-network
+    ports:
+      - "5000:5000"
+    env_file:
+      - /var/www/clouddrop_v2/backend/.env
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  frontend:
+    image: abua03/clouddrop-ui:latest
+    container_name: clouddrop-frontend
+    networks:
+      - clouddrop-network
+    ports:
+      - "3001:80"
+    depends_on:
+      - backend
+
+  nginx:
+    image: nginx:alpine
+    container_name: clouddrop-nginx
+    networks:
+      - clouddrop-network
+    ports:
+      - "80:80"
+    volumes:
+      - /var/www/clouddrop_v2/infrastructure/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - backend
+      - frontend
